@@ -2,10 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:smart_state_view/src/enums/view_state.dart';
+import 'package:smart_state_view/src/utils/empty_detection.dart';
 
 /// Maps [AsyncSnapshot] connection state to [ViewState] without extra packages.
 extension AsyncSnapshotViewStateX<T> on AsyncSnapshot<T> {
   /// Converts this snapshot to a [ViewState] for use with [StateView].
+  ///
+  /// A completed snapshot with null data maps to [ViewState.empty] by
+  /// default. Set [treatEmptyAsEmpty] to false to keep it idle.
   ViewState toViewState({bool treatEmptyAsEmpty = true}) {
     if (connectionState == ConnectionState.waiting && !hasData) {
       return ViewState.loading;
@@ -13,24 +17,12 @@ extension AsyncSnapshotViewStateX<T> on AsyncSnapshot<T> {
     if (hasError) {
       return ViewState.error;
     }
-    if (hasData) {
-      final value = data;
-      if (treatEmptyAsEmpty) {
-        if (value == null) {
-          return ViewState.empty;
-        }
-        if (value is String && value.isEmpty) {
-          return ViewState.empty;
-        }
-        if (value is Iterable && value.isEmpty) {
-          return ViewState.empty;
-        }
-        if (value is Map && value.isEmpty) {
-          return ViewState.empty;
-        }
-      }
-      return ViewState.success;
+    if (treatEmptyAsEmpty &&
+        (hasData || connectionState == ConnectionState.done) &&
+        isDataEmpty(data)) {
+      return ViewState.empty;
     }
+    if (hasData) return ViewState.success;
     return ViewState.idle;
   }
 }
