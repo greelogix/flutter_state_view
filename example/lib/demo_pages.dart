@@ -138,7 +138,7 @@ class BuiltinStatesPage extends StatelessWidget {
         ),
         ListTile(
           title: const Text('StateError.server'),
-          onTap: () => _open(context, StateError.server(onRetry: () {})),
+          onTap: () => _open(context, const _ServerRetryDemo()),
         ),
         ListTile(
           title: const Text('StateLoading.pulse'),
@@ -151,7 +151,48 @@ class BuiltinStatesPage extends StatelessWidget {
   void _open(BuildContext context, Widget child) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) => Scaffold(body: child),
+        builder: (context) => Scaffold(appBar: AppBar(), body: child),
+      ),
+    );
+  }
+}
+
+class _ServerRetryDemo extends StatefulWidget {
+  const _ServerRetryDemo();
+
+  @override
+  State<_ServerRetryDemo> createState() => _ServerRetryDemoState();
+}
+
+class _ServerRetryDemoState extends State<_ServerRetryDemo> {
+  bool _loading = false;
+  bool _recovered = false;
+
+  Future<void> _retry() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _recovered = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (!_recovered) return StateError.server(onRetry: _retry);
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Simulated request succeeded'),
+          TextButton(
+            onPressed: () => setState(() => _recovered = false),
+            child: const Text('Show error again'),
+          ),
+        ],
       ),
     );
   }
